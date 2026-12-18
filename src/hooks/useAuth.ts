@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { auth, googleProvider } from "../config/firebase";
 import { signInWithPopup, signOut, onAuthStateChanged, User } from "firebase/auth";
 import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const useAuth = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -29,11 +31,16 @@ export const useAuth = () => {
   const logout = useCallback(async () => {
     try {
       await signOut(auth);
-      navigate({ to: "/login" });
+      await navigate({ to: "/login" });
+      // The route guard reads the cached ["auth", "user"] (staleTime
+      // Infinity), so without this the Back button walked straight back into
+      // the garage with the signed-out user's vehicles still on screen.
+      // Cleared after navigating, so the screens being left don't refetch.
+      queryClient.clear();
     } catch (error) {
       console.error("Error signing out:", error);
     }
-  }, [navigate]);
+  }, [navigate, queryClient]);
 
   return { user, loading, login, logout };
 };

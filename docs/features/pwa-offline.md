@@ -23,7 +23,7 @@ Service Nova is installable. `vite-plugin-pwa` generates a Workbox service worke
 
 **Manifest** (in `vite.config.ts`): name and short name "Service Nova", description "Vehicle Service Management App", `theme_color` and `background_color` `#ffffff`, `display: standalone`, `orientation: portrait`, `start_url: /`, and 192/512 icons plus a dedicated 512 `maskable` entry.
 
-**Workbox**: `cleanupOutdatedCaches`, `clientsClaim`, and `skipWaiting` are all on, so an activated worker takes over immediately. Precaching uses the plugin's defaults over the build output, with `favicon.ico`, `apple-touch-icon-180x180.png`, and `logo.jpg` added via `includeAssets`. `navigateFallback: 'index.html'` serves the app shell for any navigation, so a cold offline launch on a deep route still renders the app.
+**Workbox**: `cleanupOutdatedCaches` and `clientsClaim` are on; `skipWaiting` is deliberately **off**, so an updated worker waits until the user presses Reload (turning it on silently breaks the prompt, since the worker never enters the waiting state). Precaching uses the plugin's defaults over the build output, with `favicon.ico`, `apple-touch-icon-180x180.png`, and `logo.jpg` added via `includeAssets`. `navigateFallback: 'index.html'` serves the app shell for any navigation, so a cold offline launch on a deep route still renders the app.
 
 Two `runtimeCaching` rules back it up, both `CacheFirst` with a 30-day expiry and `cacheableResponse: { statuses: [0, 200] }` so opaque cross-origin responses are kept:
 
@@ -54,7 +54,7 @@ None. Caching is Workbox precaching of build assets.
 
 - **More runtime caching**: add entries to the `workbox.runtimeCaching` array in `vite.config.ts`.
 - **New icons**: replace `public/logo.jpg` and re-run `pnpm generate-pwa-assets`.
-- **Auto-update instead of prompting**: change `registerType` to `'autoUpdate'` and delete `ReloadPrompt` — but note `skipWaiting` is already on, so an unsaved form could be interrupted by a reload.
+- **Auto-update instead of prompting**: change `registerType` to `'autoUpdate'` and delete `ReloadPrompt` — note that this reloads the page as soon as an update lands, which can interrupt an unsaved form.
 
 ## Verifying changes
 

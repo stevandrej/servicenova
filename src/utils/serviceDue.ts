@@ -22,14 +22,33 @@ export type ServiceUrgency =
   | "upcoming"
   | "ok";
 
-/** Whole days from today until `date`; negative once the date has passed. */
-export function daysUntil(date: Date): number {
-  return Math.floor((date.getTime() - Date.now()) / MS_PER_DAY);
+/**
+ * Today's *local* calendar day, as the UTC-midnight value dates are stored as.
+ * Comparing against this rather than `Date.now()` is what keeps a service due
+ * today from reading as overdue: the stored day starts at 00:00 UTC, so by
+ * 01:00 in Skopje a raw millisecond difference had already gone negative.
+ */
+function todayAsUtcDay(): number {
+  const now = new Date();
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-/** Whole days since `date`. */
+/** A stored date reduced to its UTC calendar day, ignoring any time part. */
+function utcDay(date: Date): number {
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
+/**
+ * Calendar days from today until `date`: 0 on the day itself, 1 for tomorrow,
+ * negative once the date has passed. Independent of the time of day.
+ */
+export function daysUntil(date: Date): number {
+  return Math.round((utcDay(date) - todayAsUtcDay()) / MS_PER_DAY);
+}
+
+/** Calendar days since `date`. */
 export function daysSince(date: Date): number {
-  return Math.floor((Date.now() - date.getTime()) / MS_PER_DAY);
+  return -daysUntil(date);
 }
 
 /**

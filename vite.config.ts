@@ -54,7 +54,11 @@ export default defineConfig({
 			workbox: {
 				cleanupOutdatedCaches: true,
 				clientsClaim: true,
-				skipWaiting: true,
+				// No skipWaiting: registerType 'prompt' depends on a new worker
+				// *waiting* until ReloadPrompt's Reload button sends it
+				// SKIP_WAITING. With skipWaiting on, it took over at install,
+				// the prompt never fired, and open tabs kept running old code
+				// whose lazy chunks (the Excel writer) had just been deleted.
 				// A cold launch with no network gets the app shell instead of
 				// the browser's error page.
 				navigateFallback: 'index.html',
