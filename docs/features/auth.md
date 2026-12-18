@@ -24,7 +24,7 @@ Google sign-in gates the app. Unauthenticated visitors can only reach `/login`; 
 
 **The guard.** `src/routes/_auth.tsx` is a pathless layout route. Its loader awaits `queryClient.ensureQueryData(authQueryOptions)`; `authQueryOptions.queryFn` is `authService.waitForUser`, which wraps `onAuthStateChanged` in a promise that resolves on the **first** callback and immediately unsubscribes — this is what makes the guard wait for Firebase to restore a session instead of bouncing on a page refresh. If the resolved user is `null` it throws `redirect({ to: "/login" })`. `staleTime: Infinity` means the check runs once per session unless invalidated.
 
-**Sign-out.** The sidebar's "Logout" entry calls `logout` from `useAuth`, which is `signOut(auth)` followed by `navigate({ to: "/login" })`.
+**Sign-out.** The sidebar's "Logout" entry calls `logout` from `useAuth`, which is `signOut(auth)`, then `navigate({ to: "/login" })`, then `queryClient.clear()` so the cached user and vehicles don't survive into a Back-button visit.
 
 **Entry redirects.** Both `/` and `/login` await `authService.waitForUser()` before deciding. Reading `auth.currentUser` synchronously is wrong here: on a hard refresh Firebase has not restored the session yet, so it always returns `null` and a signed-in user gets bounced through the login screen.
 

@@ -2,19 +2,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	DUE_SOON_DAYS,
 	UPCOMING_DAYS,
+	daysSince,
+	daysUntil,
 	getServiceUrgency,
 	getVehiclesDue,
 	getVehiclesNeedingAttention,
 } from "./serviceDue";
 import { TVehicleWithServices } from "../types/vehicle.type";
 
-// Midnight UTC keeps the day arithmetic exact: daysUntil floors the difference,
-// so a mid-day "now" would push every same-day date onto the previous day.
-const NOW = new Date("2026-01-01T00:00:00Z");
+// A local mid-day clock, not UTC midnight: the old millisecond arithmetic only
+// passed at exactly 00:00 UTC, which hid the "due today reads as overdue" bug.
+const NOW = new Date(2026, 0, 1, 12, 0, 0);
 
-/** A date `days` from the frozen now. Negative for the past. */
-const dayOffset = (days: number) =>
-	new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000);
+/**
+ * A stored date `days` from today's calendar day. Dates are stored as UTC
+ * midnight of the chosen day, so build them that way. Negative for the past.
+ */
+const dayOffset = (days: number) => new Date(Date.UTC(2026, 0, 1 + days));
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -25,6 +29,29 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
+describe("daysUntil", () => {
+	it("is 0 for a date due today, whatever the time of day", () => {
+		for (const hour of [0, 1, 9, 12, 18, 23]) {
+			vi.setSystemTime(new Date(2026, 0, 1, hour, 30));
+			expect(daysUntil(dayOffset(0)), `at ${hour}:30`).toBe(0);
+		}
+	});
+
+	it("counts whole calendar days ahead and behind", () => {
+		expect(daysUntil(dayOffset(1))).toBe(1);
+		expect(daysUntil(dayOffset(30))).toBe(30);
+		expect(daysUntil(dayOffset(-1))).toBe(-1);
+	});
+
+	it("ignores a time part on the stored date", () => {
+		expect(daysUntil(new Date(Date.UTC(2026, 0, 2, 15)))).toBe(1);
+	});
+
+	it("is mirrored by daysSince", () => {
+		expect(daysSince(dayOffset(-10))).toBe(10);
+	});
+});
+
 describe("getServiceUrgency", () => {
 	it("returns none when no next service is scheduled", () => {
 		expect(getServiceUrgency(null)).toBe("none");
@@ -32,6 +59,9 @@ describe("getServiceUrgency", () => {
 	});
 
 	it("treats today as due-soon rather than overdue", () => {
+		expect(getServiceUrgency(dayOffset(0))).toBe("due-soon");
+		// Late in the day too - the stored date started at 00:00 UTC.
+		vi.setSystemTime(new Date(2026, 0, 1, 23, 0));
 		expect(getServiceUrgency(dayOffset(0))).toBe("due-soon");
 	});
 
